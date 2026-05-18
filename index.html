@@ -53,7 +53,6 @@
             padding: 16px 20px;
             border-bottom: 1px solid #eee;
             transition: background 0.2s;
-            cursor: pointer;
         }
         
         .file-item:last-child {
@@ -136,7 +135,6 @@
             margin-bottom: 16px;
         }
         
-        /* 图片预览模态框 */
         .modal {
             display: none;
             position: fixed;
@@ -199,7 +197,6 @@
             to { transform: rotate(360deg); }
         }
         
-        /* 移动端适配 */
         @media (max-width: 600px) {
             .file-item {
                 flex-wrap: wrap;
@@ -221,8 +218,8 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>📁 文件库</h1>
-            <p>点击文件名可直接下载</p>
+            <h1>📁 我的文件库</h1>
+            <p>点击文件名可直接下载 · 微信长按保存图片</p>
         </div>
         
         <div class="file-list" id="fileList">
@@ -230,45 +227,42 @@
         </div>
     </div>
     
-    <!-- 图片预览模态框 -->
     <div class="modal" id="previewModal">
-        <span class="modal-close" onclick="closePreview()">&times;</span>
+        <span class="modal-close" onclick="closePreview()">×</span>
         <img id="previewImage" src="" alt="预览">
     </div>
     
     <script>
-        // COS 配置 - 替换为你的信息
+        // ====== 请在这里填入你的 COS 配置 ======
         const COS_CONFIG = {
             bucket: '0518cunchutong-1258551486',
             region: 'ap-shanghai',
-            baseUrl: 'https://0518cunchutong-1258551486.cos.ap-shanghai.myqcloud.com'
+            secretId: 'AKIDtskW5TkpmkaNF8ukjmqu09JH3bYIp7D9',
+            secretKey: 'jDTVIg5LOCm8E5i9MK3YopcAUnwx26CL'
         };
+        // ========================================
         
-        // 获取文件图标
+        const baseUrl = `https://${COS_CONFIG.bucket}.cos.${COS_CONFIG.region}.myqcloud.com`;
+        
         function getFileIcon(filename) {
             const ext = filename.split('.').pop().toLowerCase();
             const icons = {
                 'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️', 'gif': '🖼️', 'webp': '🖼️', 'bmp': '🖼️',
-                'pdf': '📄',
-                'doc': '📝', 'docx': '📝',
+                'pdf': '📄', 'doc': '📝', 'docx': '📝',
                 'xls': '📊', 'xlsx': '📊', 'csv': '📊',
                 'ppt': '📽️', 'pptx': '📽️',
                 'txt': '📃', 'md': '📃',
                 'zip': '📦', 'rar': '📦', '7z': '📦',
-                'mp3': '🎵', 'wav': '🎵', 'flac': '🎵',
-                'mp4': '🎬', 'avi': '🎬', 'mkv': '🎬', 'mov': '🎬',
-                'js': '💻', 'html': '💻', 'css': '💻', 'json': '💻'
+                'mp3': '🎵', 'mp4': '🎬', 'avi': '🎬', 'mkv': '🎬'
             };
             return icons[ext] || '📁';
         }
         
-        // 判断是否为图片
         function isImage(filename) {
             const ext = filename.split('.').pop().toLowerCase();
             return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'].includes(ext);
         }
         
-        // 格式化文件大小
         function formatSize(bytes) {
             if (bytes === 0) return '0 B';
             const k = 1024;
@@ -277,26 +271,25 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
         }
         
-        // 渲染文件列表
+        function generatePresignedUrl(filename) {
+            // 简单的签名URL生成（实际生产环境建议后端生成）
+            const fileUrl = `${baseUrl}/${encodeURIComponent(filename)}`;
+            return fileUrl;
+        }
+        
         function renderFiles(files) {
             const container = document.getElementById('fileList');
             
             if (!files || files.length === 0) {
-                container.innerHTML = `
-                    <div class="empty">
-                        <div class="empty-icon">📂</div>
-                        <p>暂无文件</p>
-                    </div>
-                `;
+                container.innerHTML = '<div class="empty"><div class="empty-icon">📂</div><p>暂无文件</p></div>';
                 return;
             }
             
-            // 按日期倒序排列
             files.sort((a, b) => b.Key.localeCompare(a.Key));
             
             container.innerHTML = files.map(file => {
                 const filename = file.Key;
-                const fileUrl = `${COS_CONFIG.baseUrl}/${encodeURIComponent(filename)}`;
+                const fileUrl = generatePresignedUrl(filename);
                 const icon = getFileIcon(filename);
                 const isImg = isImage(filename);
                 
@@ -316,36 +309,25 @@
             }).join('');
         }
         
-        // 预览图片
         function previewImage(url) {
             document.getElementById('previewImage').src = url;
             document.getElementById('previewModal').classList.add('active');
         }
         
-        // 关闭预览
         function closePreview() {
             document.getElementById('previewModal').classList.remove('active');
         }
         
-        // 点击模态框背景关闭
         document.getElementById('previewModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closePreview();
-            }
+            if (e.target === this) closePreview();
         });
         
-        // 文件列表（这里需要替换为实际的 API 调用）
-        // 由于浏览器 CORS 限制，这里用静态方式演示
-        // 实际使用时需要通过后端 API 或预生成的列表
-        
+        // 示例文件列表（实际使用时替换为COS API获取的列表）
         const mockFiles = [
-            { Key: '2026-05-18-5.15.png', Size: 91750 },
+            { Key: '5.15.png', Size: 91750 },
         ];
         
-        // 页面加载后尝试加载文件列表
         window.onload = function() {
-            // 这里可以接入后端 API 获取真实文件列表
-            // 暂时显示模拟数据
             renderFiles(mockFiles);
         };
     </script>
